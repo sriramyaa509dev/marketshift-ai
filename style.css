@@ -909,3 +909,47 @@ footer > span {
     transition-duration: .01ms !important;
   }
 }
+
+/* INTERACTION ENHANCEMENTS */
+
+.reveal {
+  opacity: 0;
+  transform: translateY(25px);
+  transition: opacity .7s ease, transform .7s ease;
+}
+
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.investor-card {
+  cursor: pointer;
+}
+
+.investor-card.selected {
+  border-color: var(--gold);
+  background: linear-gradient(
+    145deg,
+    rgba(214,173,103,.12),
+    #101a2a
+  );
+  box-shadow: 0 15px 40px rgba(214,173,103,.08);
+}
+
+.nav-links a.active {
+  color: var(--gold);
+}
+
+.nav-links a:focus-visible,
+.investor-card:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
