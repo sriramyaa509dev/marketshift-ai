@@ -1524,3 +1524,74 @@ body::before {
     transition-duration: .01ms !important;
   }
 }
+
+
+/* MARKETSHIFT EXPERIENCE ENGINE — EXTRA MOTION */
+
+.ms-reveal {
+  opacity: 0;
+  transform: translateY(35px);
+  transition:
+    opacity .8s ease,
+    transform .8s cubic-bezier(.2,.7,.2,1);
+  transition-delay: var(--stagger-delay, 0ms);
+}
+
+.ms-reveal.ms-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.experience-card,
+.investor {
+  --mouse-x: 50%;
+  --mouse-y: 50%;
+}
+
+.experience-card::after,
+.investor::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    250px circle at var(--mouse-x) var(--mouse-y),
+    rgba(233,189,112,.12),
+    transparent 70%
+  );
+  transition: opacity .3s ease;
+}
+
+.experience-card:hover::after,
+.investor:hover::after {
+  opacity: 1;
+}
+
+.campaign-level:focus-visible {
+  outline: 1px solid var(--gold);
+  outline-offset: 4px;
+}
+
+.nav-active {
+  color: var(--gold) !important;
+}
+
+.button-pressed {
+  transform: scale(.97);
+}
+
+.footer-year {
+  color: var(--gold);
+  font-family: var(--mono);
+  font-size: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
