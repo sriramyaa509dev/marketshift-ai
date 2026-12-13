@@ -1,122 +1,638 @@
 
-/* =========================================
-   MARKETSHIFT — INTERACTION ENGINE
-========================================= */
+/* ==========================================================
+   MARKETSHIFT — EXPERIENCE ENGINE 3.0
+   Cinematic motion • Interactive universe • Game atmosphere
+========================================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
 
-  // 1. Smooth navigation
-  document.querySelectorAll('a[href^="#"]').forEach(link => {
-    link.addEventListener("click", event => {
-      const target = document.querySelector(link.getAttribute("href"));
+  "use strict";
 
-      if (target) {
-        event.preventDefault();
-        target.scrollIntoView({
-          behavior: "smooth",
-          block: "start"
+  const reducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)"
+  ).matches;
+
+  const finePointer = window.matchMedia(
+    "(pointer: fine)"
+  ).matches;
+
+  /* ========================================================
+     01. CINEMATIC INTRO
+  ======================================================== */
+
+  document.body.classList.add("ms-loaded");
+
+  const hero = document.querySelector(".hero");
+  const world = document.querySelector(".hero-world");
+
+  if (hero) {
+    hero.classList.add("ms-intro");
+  }
+
+  /* ========================================================
+     02. PARTICLE UNIVERSE
+     Lightweight animated particles behind the market core
+  ======================================================== */
+
+  if (world && !reducedMotion) {
+
+    const canvas = document.createElement("canvas");
+
+    canvas.setAttribute("aria-hidden", "true");
+
+    Object.assign(canvas.style, {
+      position: "absolute",
+      inset: "0",
+      width: "100%",
+      height: "100%",
+      pointerEvents: "none",
+      zIndex: "0"
+    });
+
+    world.prepend(canvas);
+
+    const ctx = canvas.getContext("2d");
+
+    if (ctx) {
+
+      let width = 0;
+      let height = 0;
+      let particles = [];
+      let animationFrame;
+
+      const particleCount = window.innerWidth < 760 ? 35 : 75;
+
+      function resizeCanvas() {
+
+        const rect = world.getBoundingClientRect();
+
+        const dpr = Math.min(
+          window.devicePixelRatio || 1,
+          2
+        );
+
+        width = rect.width;
+        height = rect.height;
+
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        particles = Array.from(
+          { length: particleCount },
+          () => ({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            radius: Math.random() * 1.6 + .3,
+            speed: Math.random() * .35 + .08,
+            opacity: Math.random() * .55 + .15,
+            phase: Math.random() * Math.PI * 2
+          })
+        );
+
+      }
+
+      function drawParticles(time) {
+
+        ctx.clearRect(0, 0, width, height);
+
+        particles.forEach(particle => {
+
+          particle.y -= particle.speed;
+
+          if (particle.y < -5) {
+            particle.y = height + 5;
+            particle.x = Math.random() * width;
+          }
+
+          const shimmer =
+            .5 + Math.sin(time * .001 + particle.phase) * .35;
+
+          ctx.beginPath();
+
+          ctx.arc(
+            particle.x,
+            particle.y,
+            particle.radius,
+            0,
+            Math.PI * 2
+          );
+
+          ctx.fillStyle =
+            `rgba(150,190,255,${particle.opacity * shimmer})`;
+
+          ctx.fill();
+
         });
+
+        animationFrame = requestAnimationFrame(drawParticles);
+
       }
-    });
-  });
 
-  // 2. Reveal sections when they enter the screen
-  const revealElements = document.querySelectorAll(
-    ".feature-card, .campaign-stage, .investor-card, .section h2"
-  );
+      resizeCanvas();
+      drawParticles(0);
 
-  revealElements.forEach(element => {
-    element.classList.add("reveal");
-  });
+      window.addEventListener("resize", resizeCanvas);
 
-  const revealObserver = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add("visible");
-        revealObserver.unobserve(entry.target);
-      }
-    });
-  }, {
-    threshold: 0.15
-  });
+      document.addEventListener("visibilitychange", () => {
 
-  revealElements.forEach(element => {
-    revealObserver.observe(element);
-  });
+        if (document.hidden) {
+          cancelAnimationFrame(animationFrame);
+        } else {
+          drawParticles(0);
+        }
 
-  // 3. Investor card interaction
-  const investorCards = document.querySelectorAll(".investor-card");
-
-  investorCards.forEach(card => {
-    card.addEventListener("click", () => {
-      investorCards.forEach(otherCard => {
-        otherCard.classList.remove("selected");
       });
 
-      card.classList.add("selected");
-    });
+    }
 
-    card.setAttribute("tabindex", "0");
-    card.setAttribute("role", "button");
+  }
 
-    card.addEventListener("keydown", event => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        card.click();
-      }
-    });
-  });
 
-  // 4. Active navigation highlighting
-  const sections = document.querySelectorAll(
-    "#experience, #campaign, #investors"
+  /* ========================================================
+     03. CINEMATIC SCROLL REVEALS
+  ======================================================== */
+
+  const revealSelectors = [
+    ".section-overline",
+    ".experience-heading",
+    ".experience-card",
+    ".campaign-section > h2",
+    ".campaign-level",
+    ".boardroom-heading",
+    ".investor",
+    ".final-section"
+  ];
+
+  const revealElements = document.querySelectorAll(
+    revealSelectors.join(",")
   );
 
-  const navLinks = document.querySelectorAll(".nav-links a");
+  if (!reducedMotion && "IntersectionObserver" in window) {
 
-  const sectionObserver = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        navLinks.forEach(link => {
-          link.classList.toggle(
-            "active",
-            link.getAttribute("href") === `#${entry.target.id}`
-          );
+    revealElements.forEach(element => {
+      element.classList.add("ms-reveal");
+    });
+
+    const revealObserver = new IntersectionObserver(
+      entries => {
+
+        entries.forEach(entry => {
+
+          if (entry.isIntersecting) {
+
+            entry.target.classList.add("ms-visible");
+
+            revealObserver.unobserve(entry.target);
+
+          }
+
         });
+
+      },
+      {
+        threshold: .12,
+        rootMargin: "0px 0px -35px 0px"
       }
+    );
+
+    revealElements.forEach(element => {
+      revealObserver.observe(element);
     });
-  }, {
-    threshold: 0.4
-  });
 
-  sections.forEach(section => {
-    sectionObserver.observe(section);
-  });
-
-  // 5. Dynamic year in footer
-  const footerText = document.querySelector("footer p");
-
-  if (footerText) {
-    footerText.textContent =
-      `© ${new Date().getFullYear()} MARKETSHIFT · TEAM STRATOS`;
   }
 
-  // 6. Dashboard chart entrance animation
-  const chart = document.querySelector(".chart-visual svg path:nth-of-type(2)");
 
-  if (chart) {
-    const length = chart.getTotalLength();
+  /* ========================================================
+     04. STAGGERED ENTRANCES
+  ======================================================== */
 
-    chart.style.strokeDasharray = length;
-    chart.style.strokeDashoffset = length;
+  [
+    ".experience-card",
+    ".investor",
+    ".campaign-level"
+  ].forEach(selector => {
 
-    chart.style.transition = "stroke-dashoffset 2s ease";
+    document.querySelectorAll(selector).forEach(
+      (element, index) => {
 
-    requestAnimationFrame(() => {
-      chart.style.strokeDashoffset = "0";
+        element.style.setProperty(
+          "--stagger-delay",
+          `${index * 110}ms`
+        );
+
+      }
+    );
+
+  });
+
+
+  /* ========================================================
+     05. INTERACTIVE CARD LIGHTING
+  ======================================================== */
+
+  if (finePointer && !reducedMotion) {
+
+    document.querySelectorAll(
+      ".experience-card, .investor"
+    ).forEach(card => {
+
+      card.addEventListener("pointermove", event => {
+
+        const rect = card.getBoundingClientRect();
+
+        const x = event.clientX - rect.left;
+        const y = event.clientY - rect.top;
+
+        const rotateX =
+          ((y / rect.height) - .5) * -5;
+
+        const rotateY =
+          ((x / rect.width) - .5) * 5;
+
+        card.style.setProperty("--mouse-x", `${x}px`);
+        card.style.setProperty("--mouse-y", `${y}px`);
+
+        card.style.transform =
+          `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-5px)`;
+
+      });
+
+      card.addEventListener("pointerleave", () => {
+
+        card.style.transform = "";
+
+      });
+
     });
+
   }
 
-  console.log("MARKETSHIFT initialized successfully.");
+
+  /* ========================================================
+     06. MARKET WORLD PARALLAX
+  ======================================================== */
+
+  if (world && finePointer && !reducedMotion) {
+
+    let pointerFrame;
+
+    world.addEventListener("pointermove", event => {
+
+      cancelAnimationFrame(pointerFrame);
+
+      pointerFrame = requestAnimationFrame(() => {
+
+        const rect = world.getBoundingClientRect();
+
+        const x =
+          (event.clientX - rect.left) / rect.width - .5;
+
+        const y =
+          (event.clientY - rect.top) / rect.height - .5;
+
+        world.style.setProperty(
+          "--world-x",
+          `${x * 13}px`
+        );
+
+        world.style.setProperty(
+          "--world-y",
+          `${y * 13}px`
+        );
+
+      });
+
+    });
+
+    world.addEventListener("pointerleave", () => {
+
+      world.style.setProperty("--world-x", "0px");
+      world.style.setProperty("--world-y", "0px");
+
+    });
+
+  }
+
+
+  /* ========================================================
+     07. ANIMATED HERO STATISTICS
+  ======================================================== */
+
+  const statElements = document.querySelectorAll(
+    ".meta-number"
+  );
+
+  function animateStat(element) {
+
+    const target = parseInt(
+      element.textContent.replace(/\D/g, ""),
+      10
+    );
+
+    if (!Number.isFinite(target)) return;
+
+    const duration = 1100;
+    const start = performance.now();
+
+    function update(now) {
+
+      const progress = Math.min(
+        (now - start) / duration,
+        1
+      );
+
+      const eased =
+        1 - Math.pow(1 - progress, 4);
+
+      const value = Math.round(target * eased);
+
+      element.textContent =
+        String(value).padStart(2, "0");
+
+      if (progress < 1) {
+        requestAnimationFrame(update);
+      }
+
+    }
+
+    requestAnimationFrame(update);
+
+  }
+
+  if (!reducedMotion && "IntersectionObserver" in window) {
+
+    const statObserver = new IntersectionObserver(
+      entries => {
+
+        entries.forEach(entry => {
+
+          if (entry.isIntersecting) {
+
+            animateStat(entry.target);
+
+            statObserver.unobserve(entry.target);
+
+          }
+
+        });
+
+      },
+      { threshold: .7 }
+    );
+
+    statElements.forEach(stat => {
+      statObserver.observe(stat);
+    });
+
+  }
+
+
+  /* ========================================================
+     08. CAMPAIGN INTERACTION
+  ======================================================== */
+
+  const campaignLevels = document.querySelectorAll(
+    ".campaign-level"
+  );
+
+  campaignLevels.forEach((level, index) => {
+
+    level.setAttribute("tabindex", "0");
+    level.setAttribute("role", "button");
+
+    level.setAttribute(
+      "aria-label",
+      `Select campaign level ${index + 1}`
+    );
+
+    function activateLevel() {
+
+      campaignLevels.forEach(other => {
+
+        other.classList.remove("level-active");
+
+        other.setAttribute("aria-pressed", "false");
+
+      });
+
+      level.classList.add("level-active");
+
+      level.setAttribute("aria-pressed", "true");
+
+    }
+
+    level.addEventListener("click", activateLevel);
+
+    level.addEventListener("keydown", event => {
+
+      if (
+        event.key === "Enter" ||
+        event.key === " "
+      ) {
+
+        event.preventDefault();
+        activateLevel();
+
+      }
+
+    });
+
+  });
+
+
+  /* ========================================================
+     09. ACTIVE NAVIGATION
+  ======================================================== */
+
+  const navigationTargets = [
+    ...document.querySelectorAll(
+      "#experience, #campaign, #boardroom"
+    )
+  ];
+
+  if ("IntersectionObserver" in window) {
+
+    const navigationObserver = new IntersectionObserver(
+      entries => {
+
+        entries.forEach(entry => {
+
+          if (!entry.isIntersecting) return;
+
+          document.querySelectorAll(".topbar a").forEach(link => {
+            link.classList.remove("nav-active");
+          });
+
+          const activeLink = document.querySelector(
+            `.topbar a[href="#${entry.target.id}"]`
+          );
+
+          if (activeLink) {
+            activeLink.classList.add("nav-active");
+          }
+
+        });
+
+      },
+      {
+        threshold: .35
+      }
+    );
+
+    navigationTargets.forEach(section => {
+      navigationObserver.observe(section);
+    });
+
+  }
+
+
+  /* ========================================================
+     10. SCROLL PROGRESS INDICATOR
+  ======================================================== */
+
+  const progress = document.createElement("div");
+
+  progress.className = "ms-scroll-progress";
+
+  Object.assign(progress.style, {
+    position: "fixed",
+    top: "0",
+    left: "0",
+    width: "0%",
+    height: "2px",
+    background: "linear-gradient(90deg,#4c83ff,#e9bd70)",
+    zIndex: "200",
+    pointerEvents: "none",
+    boxShadow: "0 0 12px rgba(233,189,112,.4)"
+  });
+
+  document.body.appendChild(progress);
+
+  let scrollFrame;
+
+  window.addEventListener("scroll", () => {
+
+    if (scrollFrame) return;
+
+    scrollFrame = requestAnimationFrame(() => {
+
+      const scrollable =
+        document.documentElement.scrollHeight -
+        window.innerHeight;
+
+      const percentage = scrollable > 0
+        ? (window.scrollY / scrollable) * 100
+        : 0;
+
+      progress.style.width =
+        `${Math.min(percentage, 100)}%`;
+
+      scrollFrame = null;
+
+    });
+
+  }, { passive: true });
+
+
+  /* ========================================================
+     11. SMOOTH NAVIGATION
+  ======================================================== */
+
+  document.querySelectorAll('a[href^="#"]').forEach(link => {
+
+    link.addEventListener("click", event => {
+
+      const selector = link.getAttribute("href");
+
+      if (!selector || selector === "#") return;
+
+      const target = document.querySelector(selector);
+
+      if (!target) return;
+
+      event.preventDefault();
+
+      target.scrollIntoView({
+        behavior: reducedMotion ? "auto" : "smooth",
+        block: "start"
+      });
+
+    });
+
+  });
+
+
+  /* ========================================================
+     12. BUTTON FEEDBACK
+  ======================================================== */
+
+  document.querySelectorAll(".launch-button").forEach(button => {
+
+    button.addEventListener("pointerdown", () => {
+
+      button.classList.add("button-pressed");
+
+    });
+
+    ["pointerup", "pointerleave", "pointercancel"].forEach(
+      eventName => {
+
+        button.addEventListener(eventName, () => {
+
+          button.classList.remove("button-pressed");
+
+        });
+
+      }
+    );
+
+  });
+
+
+  /* ========================================================
+     13. PERFORMANCE
+  ======================================================== */
+
+  document.addEventListener("visibilitychange", () => {
+
+    document.body.classList.toggle(
+      "page-hidden",
+      document.hidden
+    );
+
+  });
+
+
+  /* ========================================================
+     14. FOOTER YEAR
+  ======================================================== */
+
+  const footer = document.querySelector(".footer");
+
+  if (footer && !footer.querySelector(".footer-year")) {
+
+    const year = document.createElement("span");
+
+    year.className = "footer-year";
+
+    year.textContent =
+      `© ${new Date().getFullYear()}`;
+
+    footer.appendChild(year);
+
+  }
+
+
+  console.log(
+    "%c MARKETSHIFT ",
+    "background:#e9bd70;color:#080d1b;font-weight:bold;padding:8px 14px;"
+  );
+
+  console.log(
+    "%c THE MARKET IS YOUR BATTLEFIELD. ",
+    "color:#598cff;font-weight:bold;"
+  );
 
 });
