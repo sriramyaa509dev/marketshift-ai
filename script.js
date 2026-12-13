@@ -738,3 +738,140 @@ document.addEventListener("DOMContentLoaded", () => {
     }, 1200);
   });
 });
+
+
+
+/* ==========================================
+   MARKETSHIFT — NEXORA SIMULATION ENGINE
+========================================== */
+
+(() => {
+  "use strict";
+
+  const get = (id) => document.getElementById(id);
+
+  const priceChoice = get("price-choice");
+  const marketingChoice = get("marketing-choice");
+  const executeButton = get("execute-decision");
+
+  const cashDisplay = get("cash-value");
+  const revenueDisplay = get("revenue-value");
+  const profitDisplay = get("profit-value");
+  const shareDisplay = get("share-value");
+
+  const outcomeTitle = get("outcome-title");
+  const outcomeDescription = get("outcome-description");
+  const ordersDisplay = get("new-customers");
+  const unitDisplay = get("unit-economics");
+  const roundDisplay = get("round-number");
+
+  if (
+    !priceChoice || !marketingChoice || !executeButton ||
+    !cashDisplay || !revenueDisplay || !profitDisplay ||
+    !shareDisplay || !outcomeTitle || !outcomeDescription ||
+    !ordersDisplay || !unitDisplay || !roundDisplay
+  ) {
+    console.error("MARKETSHIFT: A required game element is missing.");
+    return;
+  }
+
+  let cash = 50;
+  let round = 0;
+
+  const startingOrders = 2000;
+  const unitCost = 450;
+  const fixedCosts = 2;
+  const marketSize = 25000;
+
+  const formatLakhs = (value) => {
+    return (value < 0 ? "-₹" : "₹") +
+      Math.abs(value).toFixed(2) + "L";
+  };
+
+  executeButton.addEventListener("click", () => {
+    const price = Number(priceChoice.value);
+
+    // Convert the selected marketing budget from rupees to lakhs.
+    const marketingLakhs =
+      Number(marketingChoice.value) / 100000;
+
+    if (!Number.isFinite(price) || !Number.isFinite(marketingLakhs)) {
+      outcomeTitle.textContent = "INVALID STRATEGY";
+      outcomeDescription.textContent =
+        "Please select valid pricing and marketing options.";
+      return;
+    }
+
+    // Illustrative business simulation.
+    const priceEffect = Math.pow(999 / price, 1.1);
+    const marketingEffect =
+      1 + (marketingLakhs - 5) * 0.10;
+
+    const orders = Math.round(
+      startingOrders * priceEffect * marketingEffect
+    );
+
+    const revenue = (price * orders) / 100000;
+    const costOfGoods = (unitCost * orders) / 100000;
+    const profit =
+      revenue - costOfGoods - marketingLakhs - fixedCosts;
+
+    cash += profit;
+
+    const marketShare = (orders / marketSize) * 100;
+    const contribution = price - unitCost;
+
+    // Update the financial dashboard.
+    cashDisplay.textContent = formatLakhs(cash);
+    revenueDisplay.textContent = formatLakhs(revenue);
+    profitDisplay.textContent = formatLakhs(profit);
+    shareDisplay.textContent = marketShare.toFixed(1) + "%";
+
+    // Update the decision report.
+    ordersDisplay.textContent =
+      orders.toLocaleString("en-IN");
+
+    unitDisplay.textContent =
+      "₹" + contribution.toLocaleString("en-IN");
+
+    round += 1;
+    roundDisplay.textContent =
+      String(round).padStart(2, "0");
+
+    if (profit >= 5) {
+      outcomeTitle.textContent = "A STRONG PROFITABILITY MOVE.";
+      outcomeDescription.textContent =
+        "Your strategy generated a strong operating profit. " +
+        "Can you sustain this performance as the market changes?";
+    } else if (profit >= 2) {
+      outcomeTitle.textContent = "GROWTH WITH CAUTION.";
+      outcomeDescription.textContent =
+        "Your business remains profitable. Review your pricing " +
+        "and marketing mix to improve performance.";
+    } else if (profit >= 0) {
+      outcomeTitle.textContent = "MARGINS ARE UNDER PRESSURE.";
+      outcomeDescription.textContent =
+        "Your business is close to breaking even. Reconsider " +
+        "your acquisition costs and pricing strategy.";
+    } else {
+      outcomeTitle.textContent = "A LOSS-MAKING BUSINESS CYCLE.";
+      outcomeDescription.textContent =
+        "Your operating costs exceeded revenue. Rework your " +
+        "strategy before committing more capital.";
+    }
+
+    executeButton.textContent = "DECISION EXECUTED ✓";
+
+    console.log("MARKETSHIFT simulation:", {
+      round,
+      price,
+      marketingLakhs,
+      orders,
+      revenue,
+      profit,
+      cash
+    });
+  });
+
+  console.log("MARKETSHIFT: Simulation engine connected.");
+})();
